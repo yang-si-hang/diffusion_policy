@@ -23,7 +23,10 @@ class BaseWorkspace:
     def output_dir(self):
         output_dir = self._output_dir
         if output_dir is None:
-            output_dir = HydraConfig.get().runtime.output_dir
+            if HydraConfig.initialized():
+                output_dir = HydraConfig.get().runtime.output_dir
+            else:
+                output_dir = self.cfg.hydra.run.dir
         return output_dir
     
     def run(self):
