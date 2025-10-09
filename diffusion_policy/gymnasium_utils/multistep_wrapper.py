@@ -32,7 +32,8 @@ def repeated_space(space, n):
 def take_last_n(x, n):
     x = list(x)
     n = min(len(x), n)
-    return np.array(x[-n:])
+    # return np.array(x[-n:])
+    return x[-n:]   # 
 
 def dict_take_last_n(x, n):
     result = dict()
@@ -75,17 +76,18 @@ class MultiStepWrapper(gym.Wrapper):
             reward_agg_method='max'
         ):
         super().__init__(env)
-        self._action_space = repeated_space(env.action_space, n_action_steps)
-        self._observation_space = repeated_space(env.observation_space, n_obs_steps)
+        self.action_space = repeated_space(env.action_space, n_action_steps)
+        self.observation_space = repeated_space(env.observation_space, n_obs_steps)
         self.max_episode_steps = max_episode_steps
         self.n_obs_steps = n_obs_steps
         self.n_action_steps = n_action_steps
         self.reward_agg_method = reward_agg_method
         self.n_obs_steps = n_obs_steps
 
-        self.obs = deque(maxlen=n_obs_steps+1)
+        self.obs = deque(maxlen=n_obs_steps+1)  # 要输出最近 n_obs_steps 个观测
         self.reward = list()
-        self.done = list()
+        self.terminated = list()
+        self.truncated = list()
         self.info = defaultdict(lambda : deque(maxlen=n_obs_steps+1))
     
     def reset(self, *, seed=None, options=None):
@@ -93,8 +95,9 @@ class MultiStepWrapper(gym.Wrapper):
         obs, info = super().reset(seed=seed, options=options)
 
         self.obs = deque([obs], maxlen=self.n_obs_steps+1)
-        self.reward = list()
-        self.done = list()
+        self.reward.clear()
+        self.terminated.clear()
+        self.truncated.clear()
         self.info = defaultdict(lambda : deque(maxlen=self.n_obs_steps+1))
 
         obs = self._get_obs(self.n_obs_steps)
@@ -105,21 +108,25 @@ class MultiStepWrapper(gym.Wrapper):
         actions: (n_action_steps,) + action_shape
         """
         for act in action:
-            if len(self.done) > 0 and self.done[-1]:
-                # termination
+            is_done = False
+            if len(self.terminated) > 0:
+                is_done = self.terminated[-1] or self.truncated[-1]
+            if is_done:
                 break
+            
             observation, reward, terminated, truncated, info = super().step(act)
-            done = terminated or truncated
 
             self.obs.append(observation)
             self.reward.append(reward)
-            self.done.append(done)
+            self.terminated.append(terminated)
+            self.truncated.append(truncated)
             self._add_info(info)
 
         observation = self._get_obs(self.n_obs_steps)
         reward = aggregate(self.reward, self.reward_agg_method)
-        done = aggregate(self.done, 'max')
-        info = dict_take_last_n(self.info, self.n_obs_steps)
+        terminated = bool(aggregate(self.terminated, 'max'))
+        truncated = bool(aggregate(self.truncated, 'max'))
+        info = dict_take_last_n(self.info, self.n_obs_steps)    # 为了和obs匹配, 每个value都变为list
         return observation, reward, terminated, truncated, info
 
     def _get_obs(self, n_steps=1):
@@ -159,3 +166,10 @@ class MultiStepWrapper(gym.Wrapper):
         for k, v in self.info.items():
             result[k] = list(v)
         return result
+    
+    def __getattr__(self, name):
+        """
+        当在 MultiStepWrapper 实例上找不到属性 'name' 时，此方法会被自动调用
+        它会尝试从被包装的内部环境 (self.env) 中获取该属性
+        """
+        return getattr(self.env, name)

@@ -124,6 +124,8 @@ class AsyncVectorEnv(VectorEnv):
 
         self.observation_space = observation_space
         self.action_space = action_space
+        # print("observation_space:", observation_space)
+        # print("action_space:", action_space)
 
         if self.shared_memory:
             try:
@@ -178,35 +180,6 @@ class AsyncVectorEnv(VectorEnv):
 
         self._state = AsyncState.DEFAULT
         self._check_observation_spaces()
-
-    # def seed(self, seeds=None):
-    #     self._assert_is_running()
-    #     if seeds is None:
-    #         seeds = [None for _ in range(self.num_envs)]
-    #     if isinstance(seeds, int):
-    #         seeds = [seeds + i for i in range(self.num_envs)]
-    #     assert len(seeds) == self.num_envs
-
-    #     if self._state != AsyncState.DEFAULT:
-    #         raise AlreadyPendingCallError(
-    #             "Calling `seed` while waiting "
-    #             "for a pending call to `{0}` to complete.".format(self._state.value),
-    #             self._state.value,
-    #         )
-
-    #     for pipe, seed in zip(self.parent_pipes, seeds):
-    #         pipe.send(("seed", seed))
-    #     _, successes = zip(*[pipe.recv() for pipe in self.parent_pipes])
-    #     self._raise_if_errors(successes)
-
-    # def reset(
-    #     self,
-    #     *,
-    #     seed: Optional[int] = None,
-    #     options: Optional[dict] = None,
-    # ):
-    #     self.reset_async(seed=seed, options=options)
-    #     return self.reset_wait()
 
     def reset(
             self,

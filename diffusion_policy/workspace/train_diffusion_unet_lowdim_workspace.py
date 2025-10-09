@@ -60,7 +60,7 @@ class TrainDiffusionUnetLowdimWorkspace(BaseWorkspace):
         self.optimizer = hydra.utils.instantiate(
             cfg.optimizer, params=self.model.parameters())
 
-        self.global_step = 0
+        self.global_step = 0    # 训练了多少个batch
         self.epoch = 0
 
     def run(self):
@@ -153,7 +153,7 @@ class TrainDiffusionUnetLowdimWorkspace(BaseWorkspace):
             cfg.training.val_every = 1
             cfg.training.sample_every = 1
 
-        # training loop
+        # ========== training loop ==========
         epochs_per_summary = cfg.training.info_every
         summary_metrics = collections.defaultdict(list)
         log_path = os.path.join(self.output_dir, 'logs.json.txt')
@@ -242,8 +242,8 @@ class TrainDiffusionUnetLowdimWorkspace(BaseWorkspace):
                     policy.eval()
 
                     # run rollout
-                    if (self.epoch % cfg.training.rollout_every) == 0:
-                        runner_log = env_runner.run(policy)
+                    if (self.epoch % cfg.training.rollout_every) == 0 and (self.epoch > 0):
+                        runner_log = env_runner.run(policy, self.global_step)
                         # log all
                         step_log.update(runner_log)
 
@@ -295,7 +295,7 @@ class TrainDiffusionUnetLowdimWorkspace(BaseWorkspace):
                             del mse
                     
                     # checkpoint
-                    if (self.epoch % cfg.training.checkpoint_every) == 0:
+                    if (self.epoch % cfg.training.checkpoint_every) == 0 and (self.epoch > 0):
                         # checkpointing
                         if cfg.checkpoint.save_last_ckpt:
                             self.save_checkpoint()
@@ -330,7 +330,7 @@ class TrainDiffusionUnetLowdimWorkspace(BaseWorkspace):
                             summary_metrics[key].append(value)
 
                     is_last_epoch = (local_epoch_idx == total_epochs_to_run - 1)
-                    if (self.epoch % epochs_per_summary == 0) or is_last_epoch:
+                    if (self.epoch % epochs_per_summary == 0 and self.epoch > 0) or is_last_epoch:
                         num_epochs_in_summary = len(summary_metrics['duration_secs'])
                         avg_duration = np.mean(summary_metrics['duration_secs'])
                         avg_train_loss = np.mean(summary_metrics['train_loss'])

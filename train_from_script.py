@@ -3,7 +3,7 @@ A script to run training using Hydra's Compose API.
 """
 import hydra
 from omegaconf import OmegaConf
-from const import DP_ROOT_DIR
+from diffusion_policy.const import DP_ROOT_DIR
 from train import run_task 
 
 def main():
@@ -27,8 +27,8 @@ def main():
                 "training.device=cuda:0",
                 # "logging.name='2025.10.04-22.09.45_train_diffusion_unet_lowdim_pusht_lowdim'",
                 # # "hydra.run.dir='data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}'"
-                f"hydra.run.dir={output_dir}",
-                f"output_dir={output_dir}"
+                # f"hydra.run.dir={output_dir}",
+                # f"output_dir={output_dir}"
             ]
         )
 

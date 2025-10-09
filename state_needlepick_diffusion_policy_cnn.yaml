@@ -27,7 +27,7 @@ ema:
   power: 0.75
   update_after_step: 0
 exp_name: default
-horizon: 4
+horizon: 16
 keypoint_dim: 2
 keypoint_visible_rate: 1.0
 logging:
@@ -63,7 +63,7 @@ past_action_visible: false
 policy:
   _target_: diffusion_policy.policy.diffusion_unet_lowdim_policy.DiffusionUnetLowdimPolicy
   action_dim: 5
-  horizon: 4
+  horizon: 16
   model:
     _target_: diffusion_policy.model.diffusion.conditional_unet1d.ConditionalUnet1D
     cond_predict_scale: true
@@ -77,7 +77,7 @@ policy:
     kernel_size: 5
     local_cond_dim: null
     n_groups: 8
-  n_action_steps: 8
+  n_action_steps: 8 # Policy实际输出的动作步数, 不一定等于horizon, 但必须<=horizon
   n_obs_steps: 2
   noise_scheduler:
     _target_: diffusers.schedulers.scheduling_ddpm.DDPMScheduler
@@ -99,9 +99,9 @@ task:
   action_dim: 5
   dataset:
     _target_: diffusion_policy.dataset.needlepick_dataset.LowdimDataset
-    horizon: 4
-    max_train_episodes: 200 # 最大训练集数量
-    pad_after: 2
+    horizon: 16
+    max_train_episodes: 1000 # 最大训练集数量
+    pad_after: 7
     pad_before: 1
     obs_keys:
       - observation.observation
@@ -111,27 +111,27 @@ task:
     act_keys: 
       - action
     seed: 42
-    val_ratio: 0.05
-    zarr_path: data/demo/needlepick/needlepick_random_200.zarr
+    val_ratio: 0.03
+    zarr_path: data/demo/needlepick/needlepick_random_1000.zarr
 
   env_runner:
     _target_: diffusion_policy.env_runner.surenv_state_runner.MultiSurenvStateRunner
     env_name: GoalNeedlePick-v0
     n_train: 8
-    n_train_vis: 0
+    n_train_vis: 2  # 代码中被覆盖了
     train_start_seed: 0
     n_test: 40
-    n_test_vis: 0
+    n_test_vis: 4  # 代码中被覆盖了
     test_start_seed: 100000
     max_steps: 100
-    n_obs_steps: 4
-    n_action_steps: 4
+    n_obs_steps: 2  # 必须和policy的n_obs_steps一致
+    n_action_steps: 8 # 必须和policy的n_action_steps一致
     n_latency_steps: 0
-    fps: null
-    crf: null
+    fps: 10
+    crf: 22
     past_action: false
     tqdm_interval_sec: 5.0
-    n_envs: 4
+    n_envs: 8
   keypoint_dim: 2 # 需要保留吗？
   name: needlepick_diffusion_lowdim
   obs_dim: 22
@@ -160,5 +160,5 @@ val_dataloader:
   persistent_workers: false
   pin_memory: true
   shuffle: false
-output_dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
+# output_dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
 
