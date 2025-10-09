@@ -441,19 +441,6 @@ if __name__ == "__main__":
     from diffusion_policy.const import DP_ROOT_DIR
     from diffusion_policy.policy.radom_policy import RandomPolicy
 
-    # --- WandB 初始化 ---
-    # 创建一个唯一的运行名称，方便查找
-    run_name = f"test_video_upload_{time.strftime('%Y%m%d-%H%M%S')}"
-    wandb.init(
-        project="wandb-test",  # !! 修改为您自己的项目名称 !!
-        # entity="",     # !! 修改为您自己的 WandB 用户名或团队名 !!
-        name=run_name,
-        job_type="debug_video_upload",
-        # 确保是 online 模式
-        mode="online"
-    )
-    print(f"✅ WandB run '{run_name}' initialized.")
-
     n_obs_steps = 8
     n_action_steps = 8
     output_dir = DP_ROOT_DIR / 'data/tmp/test_runner'
@@ -499,16 +486,3 @@ if __name__ == "__main__":
     print("\n✅ Runner test finished successfully!")
     print("Logged data:")
     print(log_data)
-
-
-    # ===============================================================
-    #             WandB 视频上传和诊断的核心部分
-    # ===============================================================
-    print("\n" + "="*20 + " WandB Logging Diagnosis " + "="*20)
-    print("Final log data keys to be uploaded:", log_data.keys())
-    wandb.log(log_data)
-
-    # --- 结束 WandB 运行 ---
-    print("\nFinishing WandB run... (This may take a moment to upload files)")
-    wandb.finish()
-    print("✅ WandB run finished.")
