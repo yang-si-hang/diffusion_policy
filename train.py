@@ -19,22 +19,22 @@ from diffusion_policy.workspace.base_workspace import BaseWorkspace
 # 用于在yaml文件中执行任意python代码
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
-# @hydra.main(
-#     version_base=None,
-#     config_path=str(pathlib.Path(__file__).parent.joinpath(
-#         'diffusion_policy','config'))
-# )
-# def main(cfg: OmegaConf):
-#     # resolve immediately so all the ${now:} resolvers
-#     # will use the same time.
-#     OmegaConf.resolve(cfg)
+@hydra.main(
+    version_base=None,
+    config_path=str(pathlib.Path(__file__).parent.joinpath(
+        'diffusion_policy','config'))
+)
+def main(cfg: OmegaConf):
+    # resolve immediately so all the ${now:} resolvers
+    # will use the same time.
+    OmegaConf.resolve(cfg)
 
-#     output_dir = HydraConfig.get().runtime.output_dir
-#     print(f"✅ Hydra output directory: {output_dir}")
+    output_dir = HydraConfig.get().runtime.output_dir
+    print(f"✅ Hydra output directory: {output_dir}")
 
-#     cls = hydra.utils.get_class(cfg._target_)
-#     workspace: BaseWorkspace = cls(cfg)
-#     workspace.run()
+    cls = hydra.utils.get_class(cfg._target_)
+    workspace: BaseWorkspace = cls(cfg)
+    workspace.run()
 
 
 def run_task(cfg: OmegaConf):

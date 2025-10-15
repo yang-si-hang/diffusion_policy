@@ -84,6 +84,7 @@ def run_eval_logic(checkpoint, output_dir, device, overrides=tuple()):
             json_log[key] = value._path
         else:
             json_log[key] = value
+            # print(f"{key}: {value}")
 
     # ==================== 测试哪些变量不能被JSON序列化 ====================
     # print("\n" + "="*50)
@@ -116,14 +117,14 @@ if __name__ == '__main__':
         print("="*50)
 
         # 在这里填入你用于调试的固定参数
-        debug_checkpoint_path = 'data/outputs/2025.10.07/10.27.55_train_diffusion_unet_lowdim_needlepick_diffusion_lowdim/checkpoints/latest.ckpt'
-        debug_output_dir = 'data/eval/2025.10.07/10.27.55_train_diffusion_unet_lowdim_needlepick_diffusion_lowdim'
+        debug_checkpoint_path = 'data/outputs/needlepick_diffusion_lowdim/2025.10.09/16.41.13/checkpoints/epoch=1900-test_mean_score=-0.220.ckpt'
+        debug_output_dir = 'data/eval/needlepick_diffusion_lowdim/2025.10.09/16.41.13/epoch=1900-test_mean_score=-0.220'
         debug_device = 'cuda:0'
         debug_overrides = (
-            "task.env_runner.n_train=5",
-            "task.env_runner.n_test=20",
-            "task.env_runner.n_train_vis=3",
-            "task.env_runner.n_test_vis=5",
+            "task.env_runner.n_train=0",
+            "task.env_runner.n_test=50",
+            "task.env_runner.n_train_vis=0",
+            "task.env_runner.n_test_vis=10",
             "task.env_runner.test_start_seed=1000",
             "task.env_runner.n_obs_steps=2",
             "task.env_runner.n_action_steps=8"

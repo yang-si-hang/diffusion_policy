@@ -19,12 +19,6 @@ import wandb.sdk.data_types.video as wv
 import shutil
 import os
 
-# from diffusion_policy.env.pusht.pusht_image_env import PushTImageEnv
-# from diffusion_policy.gym_util.async_vector_env import AsyncVectorEnv
-# from diffusion_policy.gym_util.sync_vector_env import SyncVectorEnv
-# from diffusion_policy.gym_util.multistep_wrapper import MultiStepWrapper
-# from diffusion_policy.gym_util.video_recording_wrapper import VideoRecordingWrapper, VideoRecorder
-
 from diffusion_policy.policy.base_lowdim_policy import BaseLowdimPolicy
 from diffusion_policy.common.pytorch_util import dict_apply
 from diffusion_policy.env_runner.base_lowdim_runner import BaseLowdimRunner
@@ -291,7 +285,7 @@ class MultiSurenvStateRunner(BaseLowdimRunner):
                         prefix = self.env_prefixs[global_idx].strip('/')
                         seed = self.env_seeds[global_idx]
                         video_path = os.path.join(self.output_dir, 'videos', f"{prefix}_seed{seed}_step{global_step}.mp4")
-                        print(f"Recording video for env index {global_idx} at path: {video_path}")
+                        # print(f"Recording video for env index {global_idx} at path: {video_path}")
                         video_paths_to_set[i] = video_path
 
                 # 2. 将参数格式化为 call_each 需要的格式
@@ -378,7 +372,7 @@ class MultiSurenvStateRunner(BaseLowdimRunner):
 
                             if "_video_path" in final_info:
                                 path = final_info["_video_path"][0]
-                                print(f"path: {path}")
+                                # print(f"path: {path}")
                                 if path is not None:
                                     global_idx = start + env_idx
                                     all_video_paths[global_idx] = path
@@ -405,30 +399,27 @@ class MultiSurenvStateRunner(BaseLowdimRunner):
             agg_episode_steps[prefix].append(all_steps[i].item())
 
         for prefix, rewards_list in agg_rewards.items():
-            log_data[prefix + 'mean_reward'] = np.mean(rewards_list).item()
+            log_data[prefix + 'mean_score'] = np.mean(rewards_list).item()  # 与yaml中checkpoint参数对应
             log_data[prefix + 'episode_steps'] = agg_episode_steps[prefix]
             log_data[prefix + 'mean_episode_steps'] = np.mean(agg_episode_steps[prefix]).item()
 
         # ========= WandB video recording =========       
-        # 挑选第一个训练视频进行记录
         train_video_paths = [p for i, p in enumerate(all_video_paths) 
                              if p is not None and self.env_prefixs[i] == 'train/']
-        if train_video_paths:
+        for i in range(min(len(train_video_paths), self.n_train_vis)):
             # key 的命名方式 'media/...' 是一个好习惯，Wandb 会自动将它们分组
-            # 使用 seed 命名，方便追溯
-            train_seed = self.train_start_seed
+            train_seed = self.train_start_seed  # 使用 seed 命名，方便追溯
             log_data[f'media/train_video_seed_{train_seed}'] = wandb.Video(
                 train_video_paths[0], fps=self.fps, caption=f"Train Seed {train_seed}")
 
-        # 挑选前2个测试视频进行记录 (你可以根据 n_test_vis 调整)
         test_video_paths = [p for i, p in enumerate(all_video_paths) 
                             if p is not None and self.env_prefixs[i] == 'test/']
-        for i in range(min(len(test_video_paths), 2)): # 最多记录2个
+        for i in range(min(len(test_video_paths), self.n_test_vis)):
             video_path = test_video_paths[i]
-            # 找到这个视频对应的种子号
             test_seed = self.test_start_seed + i 
             log_data[f'media/test_video_seed_{test_seed}'] = wandb.Video(
                 video_path, fps=self.fps, caption=f"Test Seed {test_seed}")
+        # ========= end of WandB video recording =========
 
         return log_data
     
